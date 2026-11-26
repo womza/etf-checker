@@ -7,7 +7,7 @@ import config
 from scraper.details import EtfDetails
 from validators.common import FieldResult, Status
 from validators.duration import validate_duration
-from validators.holdings import validate_holdings
+from validators.holdings import find_holdings_date_outliers, validate_holdings
 from validators.nav import validate_nav
 from validators.price import validate_price
 
@@ -43,4 +43,4 @@ def validate_etf(
     )
 
 
-__all__ = ["EtfValidation", "FieldResult", "Status", "validate_etf"]
+__all__ = ["EtfValidation", "FieldResult", "Status", "find_holdings_date_outliers", "validate_etf"]

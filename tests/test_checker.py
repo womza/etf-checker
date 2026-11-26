@@ -17,14 +17,14 @@ from datetime import date
 from reporting import EtfRecord, write_csv, write_json
 from scraper.details import EtfDetails, parse_details
 from utils.result_line import format_result_line, to_terminal
-from validators import Status, validate_etf
+from validators import Status, find_holdings_date_outliers, validate_etf
 
 RUN_DATE = date(2026, 11, 2)  # Monday; site data as of Friday 10/30/2026
 
 # REQ-001 reference line with fixed-width (aligned) value columns
 REFERENCE_LINE = (
     "✗ AGGH     NAV: MISSING  |  Price: MISSING  |  Duration:    7.40  |  "
-    "Holdings: 17 rows [as of 10/30/2026]"
+    "Holdings:      17  |  Holdings Date: 10/30/2026"
 )
 
 
@@ -123,7 +123,7 @@ class ResultLineTest(unittest.TestCase):
         self.assertEqual(
             line,
             "✓ AGGH     NAV:  $19.21  |  Price:  $19.27  |  Duration:    7.40  |  "
-            "Holdings: 17 rows [as of 10/30/2026]",
+            "Holdings:      17  |  Holdings Date: 10/30/2026",
         )
 
     def test_pipes_aligned(self):
@@ -150,23 +150,23 @@ class ResultLineTest(unittest.TestCase):
 
     def test_singular_row(self):
         _, line = self.line(rows=1)
-        self.assertIn("Holdings: 1 row [as of", line)
+        self.assertIn("Holdings:       1  |  Holdings Date: ", line)
 
     def test_missing_holdings_date(self):
         ok, line = self.line(holdings_date=None)
         self.assertFalse(ok)
-        self.assertIn("17 rows [as of MISSING]", line)
+        self.assertTrue(line.endswith("Holdings:      17  |  Holdings Date: MISSING"))
 
     def test_missing_holdings(self):
         ok, line = self.line(rows=None)
         self.assertFalse(ok)
-        self.assertTrue(line.endswith("Holdings: MISSING"))
+        self.assertTrue(line.endswith("Holdings: MISSING  |  Holdings Date: MISSING"))
 
     def test_page_error(self):
         line = result_line("XYZ", None)
         self.assertEqual(
             line,
-            "✗ XYZ      NAV: MISSING  |  Price: MISSING  |  Duration:       -  |  Holdings: MISSING",
+            "✗ XYZ      NAV: MISSING  |  Price: MISSING  |  Duration:       -  |  Holdings: MISSING  |  Holdings Date: MISSING",
         )
 
     def test_ascii_fallback(self):
@@ -260,6 +260,24 @@ class ValidationTest(unittest.TestCase):
         self.assertEqual(v.nav.status, Status.MISSING)
         self.assertEqual(v.duration.status, Status.NOT_APPLICABLE)
         self.assertFalse(v.ok)
+
+
+class HoldingsDateConsistencyTest(unittest.TestCase):
+    def test_all_same(self):
+        self.assertEqual(find_holdings_date_outliers(["10/30/2026"] * 3), ("10/30/2026", []))
+
+    def test_outlier_flagged(self):
+        ref, outliers = find_holdings_date_outliers(
+            ["10/30/2026", "10/29/2026", "10/30/2026", None, "10/30/2026"]
+        )
+        self.assertEqual((ref, outliers), ("10/30/2026", [1]))
+
+    def test_tie_prefers_most_recent(self):
+        ref, outliers = find_holdings_date_outliers(["10/29/2026", "10/30/2026"])
+        self.assertEqual((ref, outliers), ("10/30/2026", [0]))
+
+    def test_no_dates(self):
+        self.assertEqual(find_holdings_date_outliers([None, None]), (None, []))
 
 
 class ReportTest(unittest.TestCase):

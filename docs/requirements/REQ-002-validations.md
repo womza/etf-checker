@@ -75,6 +75,9 @@ The default of 3 allows for the site showing the previous close plus a market ho
 | 2 | "As of" date present | `MISSING` (shown as `[as of MISSING]`) |
 | 3 | At least one row | `INCORRECT` |
 | 4 | Date rules (section 3) | see section 3 |
+| 5 | Same holdings date across all ETFs of the run (cross-ETF). The reference is the most common date (the most recent on a tie); ETFs with a different date are marked. ETFs without a date are not counted. | `INCORRECT` (`✗`) |
+
+Because rule 5 needs every ETF, result lines are printed after all ETFs are loaded (a progress counter is shown meanwhile).
 
 ## 8. Output
 

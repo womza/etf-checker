@@ -28,9 +28,9 @@ Missing fields are reported as missing; values are never invented.
 One line per ETF, identical in the terminal and in the log ([REQ-001](docs/requirements/REQ-001-etf-result-line.md)):
 
 ```
-✓ AGGH     NAV:  $19.21  |  Price:  $19.27  |  Duration:    7.40  |  Holdings: 17 rows [as of 10/30/2026]
-✓ SPYC     NAV:  $44.27  |  Price:  $44.28  |  Duration:       -  |  Holdings: 23 rows [as of 10/30/2026]
-✗ AGGH     NAV: MISSING  |  Price: MISSING  |  Duration:    7.40  |  Holdings: 17 rows [as of 10/30/2026]
+✓ AGGH     NAV:  $19.21  |  Price:  $19.27  |  Duration:    7.40  |  Holdings:      17  |  Holdings Date: 10/30/2026
+✓ SPYC     NAV:  $44.27  |  Price:  $44.28  |  Duration:       -  |  Holdings:      23  |  Holdings Date: 10/30/2026
+✗ AGGH     NAV: MISSING  |  Price: MISSING  |  Duration:    7.40  |  Holdings:      17  |  Holdings Date: 10/30/2026
 ```
 
 Value columns are fixed-width so the `|` separators line up. `✗` means at least one field is `MISSING` or `INCORRECT` (see [Validation statuses](#validation-statuses)). `Duration: -` (not published) is not an error.
@@ -161,7 +161,7 @@ Rules ([REQ-002](docs/requirements/REQ-002-validations.md)):
 
 - **NAV / Market Price**: present, > 0, date not in the future and not older than `MAX_DATA_AGE_BUSINESS_DAYS`, and consistent with the published Premium/Discount (%) within the site's rounding.
 - **Portfolio Duration**: any sign accepted; `NOT_VERIFIABLE` (no reference source) or `NOT_APPLICABLE`.
-- **Holdings**: table and "As of" date present, at least one row, date fresh.
+- **Holdings**: table and "As of" date present, at least one row, date fresh, and the same date as the other ETFs (ETFs that differ from the most common date are `✗`).
 
 `VERIFIED`, `NOT_VERIFIABLE` and `NOT_APPLICABLE` show `✓`; `INCORRECT` and `MISSING` show `✗`. Reasons are in the log.
 

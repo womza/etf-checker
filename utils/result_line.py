@@ -2,8 +2,8 @@
 
 Format (docs/requirements/REQ-001-etf-result-line.md), fixed-width columns so the
 separators line up across ETFs:
-    ✗ AGGH     NAV: MISSING  |  Price: MISSING  |  Duration:    7.40  |  Holdings: 17 rows [as of 10/30/2026]
-    ✓ SPYC     NAV:  $44.27  |  Price:  $44.28  |  Duration:       -  |  Holdings: 23 rows [as of 10/30/2026]
+    ✗ AGGH     NAV: MISSING  |  Price: MISSING  |  Duration:    7.40  |  Holdings:      17  |  Holdings Date: 10/30/2026
+    ✓ SPYC     NAV:  $44.27  |  Price:  $44.28  |  Duration:       -  |  Holdings:      23  |  Holdings Date: 10/30/2026
 """
 
 import sys
@@ -40,10 +40,10 @@ def format_result_line(ticker: str, details: EtfDetails | None, validation: EtfV
         duration = f"{details.duration:.2f}"
 
     if details.holdings_rows is None:
-        holdings = MISSING
+        holdings = holdings_date = MISSING
     else:
-        noun = "row" if details.holdings_rows == 1 else "rows"
-        holdings = f"{details.holdings_rows} {noun} [as of {details.holdings_date or MISSING}]"
+        holdings = str(details.holdings_rows)
+        holdings_date = details.holdings_date or MISSING
 
     symbol = OK_SYMBOL if validation.ok else ERROR_SYMBOL
     fields = SEPARATOR.join(
@@ -51,7 +51,8 @@ def format_result_line(ticker: str, details: EtfDetails | None, validation: EtfV
             f"NAV: {_money(details.nav):>{VALUE_WIDTH}}",
             f"Price: {_money(details.price):>{VALUE_WIDTH}}",
             f"Duration: {duration:>{VALUE_WIDTH}}",
-            f"Holdings: {holdings}",
+            f"Holdings: {holdings:>{VALUE_WIDTH}}",
+            f"Holdings Date: {holdings_date}",
         ]
     )
     return f"{symbol} {ticker.upper():<{TICKER_WIDTH}} {fields}"

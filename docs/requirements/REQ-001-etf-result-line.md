@@ -14,13 +14,13 @@ For every ETF checked, print **one summary line** to the terminal (CLI) and writ
 ## 2. Reference format
 
 ```
-✗ AGGH     NAV: MISSING  |  Price: MISSING  |  Duration:    7.40  |  Holdings: 17 rows [as of 10/30/2026]
+✗ AGGH     NAV: MISSING  |  Price: MISSING  |  Duration:    7.40  |  Holdings:      17  |  Holdings Date: 10/30/2026
 ```
 
 ## 3. Line structure
 
 ```
-{symbol} {ticker:<8} NAV: {nav:>7}  |  Price: {price:>7}  |  Duration: {duration:>7}  |  Holdings: {holdings}
+{symbol} {ticker:<8} NAV: {nav:>7}  |  Price: {price:>7}  |  Duration: {duration:>7}  |  Holdings: {holdings:>7}  |  Holdings Date: {holdings_date}
 ```
 
 | # | Element | Rule |
@@ -28,9 +28,9 @@ For every ETF checked, print **one summary line** to the terminal (CLI) and writ
 | 1 | `symbol` | `✓` if the ETF has no errors, `✗` if it has at least one error (see section 5). Followed by one space. |
 | 2 | `ticker` | Upper case, left-aligned, padded with spaces to 8 characters, then one space. All lines stay aligned (e.g. `AGGH` + 5 spaces before `NAV:`). |
 | 3 | Separator | Exactly `"  \|  "` (two spaces, pipe, two spaces) between fields. |
-| 4 | Field order | Always `NAV`, `Price`, `Duration`, `Holdings`. All four fields are always present. |
-| 5 | Labels | Literal: `NAV:`, `Price:`, `Duration:`, `Holdings:`, each followed by one space. |
-| 6 | Column alignment (rev. 2) | NAV, Price and Duration values are right-aligned in a 7-character column (the width of `MISSING`), so every `\|` lines up across ETFs, including `Duration: -`. Values wider than 7 characters (e.g. `$1000.00`) are shown in full; only that line shifts. Holdings is the last field and is not padded. |
+| 4 | Field order | Always `NAV`, `Price`, `Duration`, `Holdings`, `Holdings Date`. All five fields are always present. |
+| 5 | Labels | Literal: `NAV:`, `Price:`, `Duration:`, `Holdings:`, `Holdings Date:`, each followed by one space. |
+| 6 | Column alignment (rev. 2) | NAV, Price and Duration values are right-aligned in a 7-character column (the width of `MISSING`), so every `\|` lines up across ETFs, including `Duration: -`. Values wider than 7 characters (e.g. `$1000.00`) are shown in full; only that line shifts. Holdings (row count) is right-aligned the same way; Holdings Date is the last field and is not padded. |
 
 ## 4. Field values
 
@@ -39,13 +39,14 @@ For every ETF checked, print **one summary line** to the terminal (CLI) and writ
 | NAV | `$` followed by the number with 2 decimals, no thousands separator (e.g. `$25.12`) | `MISSING` (includes the site showing `N/A`) |
 | Price (Market Price) | Same as NAV (e.g. `$25.10`) | `MISSING` (includes the site showing `N/A`) |
 | Duration (Portfolio Duration) | Number with 2 decimals; negative values keep the sign (e.g. `7.40`, `-12.35`) | `-` when not published (non fixed-income ETF). **Not an error.** |
-| Holdings | `{N} rows [as of {date as shown on the site}]`; singular `1 row` when N = 1 | `MISSING` when the holdings table is not rendered |
+| Holdings | `{N}`, total rows in the holdings table (e.g. `17`) | `MISSING` when the holdings table is not rendered |
+| Holdings Date | Date as shown on the site (e.g. `10/30/2026`) | `MISSING` when the date is not found or the table is not rendered |
 
 Holdings sub-rules:
 
 - `N` is the total number of rows in the holdings table (individual holdings are not read).
 - The `as of` date is shown exactly as published on the page (no reformatting; e.g. `10/30/2026`).
-- If the table exists but the date is not found: `{N} rows [as of MISSING]` (counts as an error).
+- If the table exists but the date is not found: Holdings shows `N` and Holdings Date shows `MISSING` (counts as an error).
 - Values are never invented or rounded beyond the 2-decimal display; the raw value goes to the log detail (section 6).
 
 ## 5. Symbol rule (`✓` / `✗`)
@@ -68,7 +69,7 @@ Phase 5 `NOT_VERIFIABLE` status: shows `✓` (only errors cause `✗`).
   `reports/etf_checker_YYYY-MM-DD_HHMMSS.log`, after the standard log prefix:
 
   ```
-  2026-11-02 20:15:03,412 | WARNING  | etf_checker | ✗ AGGH     NAV: MISSING  |  Price: MISSING  |  Duration:    7.40  |  Holdings: 17 rows [as of 10/30/2026]
+  2026-11-02 20:15:03,412 | WARNING  | etf_checker | ✗ AGGH     NAV: MISSING  |  Price: MISSING  |  Duration:    7.40  |  Holdings:      17  |  Holdings Date: 10/30/2026
   ```
 
 - Level: `INFO` for `✓` lines, `WARNING` for `✗` lines (so they can be filtered).
@@ -89,13 +90,13 @@ Phase 5 `NOT_VERIFIABLE` status: shows `✓` (only errors cause `✗`).
 ## 8. Examples
 
 ```
-✓ AGGH     NAV:  $21.34  |  Price:  $21.36  |  Duration:    7.40  |  Holdings: 17 rows [as of 10/30/2026]
-✓ SPYC     NAV:  $38.02  |  Price:  $38.05  |  Duration:       -  |  Holdings: 9 rows [as of 10/30/2026]
-✓ PFIX     NAV:  $45.11  |  Price:  $45.20  |  Duration:  -18.62  |  Holdings: 4 rows [as of 10/30/2026]
-✓ SBIL     NAV: $100.09  |  Price: $100.08  |  Duration:       -  |  Holdings: 171 rows [as of 10/30/2026]
-✗ AGGH     NAV: MISSING  |  Price: MISSING  |  Duration:    7.40  |  Holdings: 17 rows [as of 10/30/2026]
-✗ XYZ      NAV:  $10.00  |  Price:  $10.01  |  Duration:       -  |  Holdings: MISSING
-✗ XYZ      NAV: MISSING  |  Price: MISSING  |  Duration:       -  |  Holdings: MISSING
+✓ AGGH     NAV:  $21.34  |  Price:  $21.36  |  Duration:    7.40  |  Holdings:      17  |  Holdings Date: 10/30/2026
+✓ SPYC     NAV:  $38.02  |  Price:  $38.05  |  Duration:       -  |  Holdings:       9  |  Holdings Date: 10/30/2026
+✓ PFIX     NAV:  $45.11  |  Price:  $45.20  |  Duration:  -18.62  |  Holdings:       4  |  Holdings Date: 10/30/2026
+✓ SBIL     NAV: $100.09  |  Price: $100.08  |  Duration:       -  |  Holdings:     171  |  Holdings Date: 10/30/2026
+✗ AGGH     NAV: MISSING  |  Price: MISSING  |  Duration:    7.40  |  Holdings:      17  |  Holdings Date: 10/30/2026
+✗ XYZ      NAV:  $10.00  |  Price:  $10.01  |  Duration:       -  |  Holdings: MISSING  |  Holdings Date: MISSING
+✗ XYZ      NAV: MISSING  |  Price: MISSING  |  Duration:       -  |  Holdings: MISSING  |  Holdings Date: MISSING
 ```
 
 (Numeric values are illustrative only, not real data.)

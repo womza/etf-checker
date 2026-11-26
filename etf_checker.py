@@ -27,7 +27,7 @@ from utils.logger import FILE_ONLY, run_stamp, setup_logger
 from utils.result_line import format_result_line, to_terminal
 from reporting import EtfRecord
 # from reporting import write_csv, write_json  # TODO: uncomment to enable CSV/JSON reports (see main)
-from validators import Status, validate_etf
+from validators import FieldResult, Status, find_holdings_date_outliers, validate_etf
 
 LINE = "=" * 56
 THIN_LINE = "-" * 56
@@ -42,11 +42,11 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def check_etf(client: HttpClient, etf: EtfListing, run_date: date, log) -> tuple[EtfRecord, str]:
-    """Load one detail page, extract and validate its data; return (record, result line).
+def check_etf(client: HttpClient, etf: EtfListing, run_date: date, log) -> EtfRecord:
+    """Load one detail page, extract and validate its data; return the record.
 
-    Technical detail goes to the log file only; the result line is the only
-    terminal output per ETF.
+    The result line is built later (see `render_line`) because the cross-ETF
+    holdings date check needs every ETF first. Technical detail goes to the log only.
     """
     details = None
     page_error = None
@@ -88,10 +88,29 @@ def check_etf(client: HttpClient, etf: EtfListing, run_date: date, log) -> tuple
         reasons = f" ({'; '.join(result.reasons)})" if result.reasons else ""
         log.log(level, "%s: %s %s%s", etf.ticker, name, result.status.value, reasons, extra=FILE_ONLY)
 
-    line = format_result_line(etf.ticker, details, validation)
-    log.log(logging.INFO if validation.ok else logging.WARNING, line, extra=FILE_ONLY)
-    record = EtfRecord(etf.ticker, etf.name, etf.url, details, validation, page_error)
-    return record, line
+    return EtfRecord(etf.ticker, etf.name, etf.url, details, validation, page_error)
+
+
+def apply_holdings_date_consistency(records: list[EtfRecord], log) -> None:
+    """All ETFs should share one holdings date: mark the ones that differ INCORRECT."""
+    reference, outliers = find_holdings_date_outliers(
+        [r.details.holdings_date if r.details else None for r in records]
+    )
+    for index in outliers:
+        record = records[index]
+        reason = f"holdings date {record.details.holdings_date} differs from the other ETFs ({reference})"
+        previous = record.validation.holdings
+        record.validation.holdings = FieldResult(
+            Status.INCORRECT, [reason] + [r for r in previous.reasons if r != reason]
+        )
+        log.warning("%s: Holdings INCORRECT (%s)", record.ticker, reason, extra=FILE_ONLY)
+
+
+def render_line(record: EtfRecord, log) -> str:
+    """Build the result line of one ETF and write it to the log."""
+    line = format_result_line(record.ticker, record.details, record.validation)
+    log.log(logging.INFO if record.validation.ok else logging.WARNING, line, extra=FILE_ONLY)
+    return line
 
 
 def main() -> int:
@@ -145,13 +164,17 @@ def main() -> int:
             print(f"Checking ETFs ({len(selected)})...")
             print(THIN_LINE)
             print()
-            for etf in selected:
-                record, line = check_etf(client, etf, run_date.date(), log)
-                records.append(record)
+            for position, etf in enumerate(selected, start=1):
+                records.append(check_etf(client, etf, run_date.date(), log))
+                print(f"\rFetching ETF data... {position}/{len(selected)}", end="", flush=True)
+            print("\r" + " " * 40 + "\r", end="")
+            # Holdings dates must match across all ETFs, so lines are printed once all are loaded
+            apply_holdings_date_consistency(records, log)
+            for record in records:
                 ok_count += record.validation.ok
                 for name, result in record.validation.fields().items():
                     status_counts.setdefault(name, Counter())[result.status] += 1
-                print(to_terminal(line), flush=True)
+                print(to_terminal(render_line(record, log)), flush=True)
 
         print()
         print(THIN_LINE)
